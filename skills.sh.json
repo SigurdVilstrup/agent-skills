@@ -1,0 +1,10 @@
+{
+  "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
+  "groups": [
+    {
+      "name": "Workflows",
+      "description": "End-to-end loops for shipping features with reviews baked in.",
+      "skills": ["smart-implement"]
+    }
+  ]
+}
