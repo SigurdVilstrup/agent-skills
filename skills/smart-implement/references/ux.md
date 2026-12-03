@@ -36,8 +36,7 @@ Ask: for this *kind of flow*, what do mature products commonly do?
 - Error and edge paths: recovery without dead ends
 - Teach only what is needed, when it is needed
 - Intrinsic vs extraneous load: keep task complexity; cut design-caused effort
-  (labels, clutter, inconsistent patterns) — if `impeccable` resolves, see
-  `<impeccable>/reference/critique-rubric.md` cognitive-load section when useful
+  (labels, clutter, inconsistent patterns)
 
 Prefer **cutting steps** over adding UI. Judge the plan (pre-impl) or the built
 flow (post-impl) against the stated outcome.

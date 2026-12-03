@@ -53,7 +53,6 @@ Check installed companion skills (see resolution rule above).
 |------|-------|------------|
 | Required | `modern-web-guidance` | Stop; print install from [dependencies.md](dependencies.md) |
 | Required | `commit` | Stop; print install from [dependencies.md](dependencies.md) |
-| Recommended | `impeccable` | Note thinner UI/UX reviews; continue |
 | Optional | `code-review`, `frontend-design`, `hallmark`, `avoid-ai-design` | Skip their hooks silently |
 
 **Done when:** required skills resolve to real folders, or the user was told the

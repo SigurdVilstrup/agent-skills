@@ -16,10 +16,7 @@ Skip a recommended/optional skill when it does not resolve.
    a generic “nice UI.”
 3. **Anti-slop** — if `avoid-ai-design` resolves, read it in detect spirit (do
    not rewrite here), including its `references/ai-tells-catalog.md` when present.
-4. **Critique lens** — if `impeccable` resolves, skim
-   `<impeccable>/reference/critique-rubric.md` for cognitive-load and heuristic
-   language. Use it as a checklist, not a full Impeccable run.
-5. **Marketing-only** — if the surface is a landing/promo page (not app chrome),
+4. **Marketing-only** — if the surface is a landing/promo page (not app chrome),
    also consult `hallmark` and/or `frontend-design` when they resolve. Skip for
    Operate/app UI.
 

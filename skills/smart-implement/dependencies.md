@@ -13,14 +13,6 @@ active agent's skills directory.
 
 `modern-web-guidance` also needs **Node ≥ 22** for its CLI (`npx modern-web-guidance@latest …`).
 
-## Recommended
-
-| Skill | Why | Install |
-|-------|-----|---------|
-| `impeccable` | Critique rubric for UI/UX reviewers | `npx skills add pbakaus/impeccable -g --skill impeccable` |
-
-Missing recommended → thinner reviews; the loop still runs.
-
 ## Optional
 
 | Skill | Why | Install |

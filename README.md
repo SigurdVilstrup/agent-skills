@@ -20,12 +20,6 @@ npx skills add GoogleChrome/modern-web-guidance -g --skill modern-web-guidance
 npx skills add mattpocock/skills -g --skill commit
 ```
 
-Recommended (sharper UI/UX reviews):
-
-```bash
-npx skills add pbakaus/impeccable -g --skill impeccable
-```
-
 ## Use
 
 Say **smart implement** (or **smart implement and push**) with the feature you want.
