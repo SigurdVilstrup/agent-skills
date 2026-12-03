@@ -1,32 +1,47 @@
 ---
 name: smart-implement
 description: >-
-  Runs a smart-implement loop: pattern scan, plan with HTML mock, UI/UX/tech
-  triple review, implement, live-device UI review, fix until clean (max 2
-  rounds), then commit — push only when the user also asked to push. Use when
-  the user says "smart implement", "smart-implement", or asks to implement
-  something "in a smart way".
+  Runs a smart-implement loop with a spend envelope: pattern scan, plan +
+  product-bound mock, one pre-impl UI/UX/tech review, implement, post-impl
+  review, severity-gated clean loop (max 2 rounds), then commit — push only
+  when asked.   First run saves repo settings (branch, worktree, gates, compare count,
+  which review sub-agents run). Sub-agents are a fixed read-only roster.
+  Optional human gates pause on a ≤1-minute critical brief.
+  Use when the user says "smart implement" or "smart-implement" (with optional
+  "and push" / "with gates" / "settings"). Do not use for plain "implement"
+  or one-line tweaks.
 license: MIT
 metadata:
   author: SigurdVilstrup
-  version: "1.0.0"
+  version: "1.3.0"
 ---
 
 # Smart implement
 
-End-to-end feature work with reviews baked in. No acceptance gate — once
-invoked, run the whole loop.
+End-to-end feature work with reviews baked in and a **predictable spend
+envelope**. Default: no human pause — once invoked, run the whole loop.
 
-**Push flag:** if the user also said push (e.g. "smart implement and push"),
-push after the final commit. Otherwise commit only.
+**Flags** (combine freely; override repo settings for that run):
 
-**Skill root:** directory containing this `SKILL.md`. Reviewer briefs and
-grounding live beside it — load them; do not improvise thinner reviews.
+| Flag | Phrases | Effect |
+|------|---------|--------|
+| Push | `and push` | Push after the final commit |
+| Gates on | `with gates`, `gated`, `pause` | Pause for human go on critical briefs |
+| Gates off | `no gates` | Skip human gates this run |
+| Settings | `settings`, `reset … settings` | Re-run the settings interview only |
+| Branch | `on current branch` | Force `branch: current` this run |
+| Worktree | `with worktree` / `no worktree` | Force worktree on/off this run |
 
-**External skills:** resolve by name under the project `.agents/skills/<name>/`,
+**Skill root:** directory containing this `SKILL.md`. Load reviewer briefs and
+references; do not improvise thinner reviews.
+
+**External skills:** resolve by name under project `.agents/skills/<name>/`,
 then `~/.agents/skills/<name>/`, then the active agent's skills directory.
 Never hardcode a single absolute home path. See
 [dependencies.md](dependencies.md).
+
+**Repo settings:** `.agents/smart-implement.json` — see
+[references/settings.md](references/settings.md).
 
 ## Loop
 
@@ -34,127 +49,239 @@ Track progress and do not skip ahead:
 
 ```
 Smart implement:
-- [ ] 0. Dependencies
-- [ ] 1. Scope
-- [ ] 2. Pattern scan
-- [ ] 3. Plan + mock
-- [ ] 4. Pre-impl triple review → fold findings into plan
+- [ ] 0. Dependencies (+ companion matrix)
+- [ ] 0b. Repo settings (first run or reset)
+- [ ] 1. Scope (+ critical-surface tags)
+- [ ] 2. Pattern scan (compareProducts)
+- [ ] 3. Plan + mock (skip mock if no UI)
+- [ ] 4. Pre-impl review → fold (skip if tiny)
+- [ ] 4b. Human gate — plan (if effective gates on)
+- [ ] 4c. Workspace setup (branch / worktree)
 - [ ] 5. Implement
-- [ ] 6. Post-impl triple review (UI live)
-- [ ] 7. Clean loop (max 2 rounds)
+- [ ] 6. Post-impl review (dirty axes; UI live)
+- [ ] 7. Clean loop — blockers only (max 2 rounds)
+- [ ] 7b. Human gate — ship (if effective gates on)
 - [ ] 8. Commit (+ push if asked)
 ```
 
 ### 0. Dependencies
 
-Check installed companion skills (see resolution rule above).
+Check companion skills (resolution rule above). Print a one-line **companion
+matrix**: `present` / `absent` for each required + optional skill.
 
 | Tier | Skill | If missing |
 |------|-------|------------|
 | Required | `modern-web-guidance` | Stop; print install from [dependencies.md](dependencies.md) |
 | Required | `commit` | Stop; print install from [dependencies.md](dependencies.md) |
-| Optional | `code-review`, `frontend-design`, `hallmark`, `avoid-ai-design` | Skip their hooks silently |
+| Optional | `code-review`, `frontend-design`, `hallmark`, `avoid-ai-design` | Skip their hooks; note `absent` in the matrix |
 
-**Done when:** required skills resolve to real folders, or the user was told the
-exact install commands and work stopped.
+**Done when:** required skills resolve to real folders (or install commands
+printed and work stopped), and the companion matrix is printed.
+
+### 0b. Repo settings
+
+Follow [references/settings.md](references/settings.md).
+
+- If the user only asked for **settings / reset**: run the interview, write the
+  file, stop.
+- If `.agents/smart-implement.json` is **missing**: run the first-run interview
+  (**stop and wait**), write the file, then continue.
+- If the file **exists**: load it, apply per-run flag overrides, print one line
+  `Settings: branch=… worktree=… gates=… compare=…` (effective values).
+
+**Effective gates** = per-run flag if present, else `settings.gates`.
+
+**Done when:** settings file exists and effective values are printed (or the
+settings-only run ended).
 
 ### 1. Scope
 
-Read the request, locate the relevant code, data models, auth boundaries, and
-existing UI patterns. State in ≤5 bullets: user job, surfaces touched, data/auth
-boundaries, done-when.
+Read the request, locate relevant code, data models, auth boundaries, and
+existing UI patterns. State in ≤5 bullets: user job, surfaces touched,
+data/auth boundaries, done-when.
 
-**Done when:** those bullets exist and cite real files/routes.
+- If `settings.agents.researcher` is `subagent` and touchpoints span unfamiliar
+  areas, you may spawn `researcher` (`PASS=scope`) per
+  [reviewers.md](reviewers.md) to map files and seams — then read the returned
+  hot files directly before planning/implementing.
+
+Also tag **critical surfaces** touched (may be none) using the taxonomy in
+[references/gate.md](references/gate.md): auth, shared libs/services, DB /
+datamodel, payments/PII/secrets, public API contracts, infra/CI/deploy.
+
+**Done when:** bullets cite real files/routes, and critical-surface tags are
+listed (or explicit `none`).
 
 ### 2. Pattern scan
 
-Follow the cheap scan in [references/ux.md](references/ux.md) (~2 minutes).
-Capture 3–5 bullets: common steps, click-count norms, gotchas — or "no shared
-pattern found."
+Follow the cheap scan in [references/ux.md](references/ux.md). Compare
+**`settings.compareProducts`** products/companies (default **3**).
 
-**Done when:** bullets or the explicit none note exist.
+- If `settings.agents.researcher` is `inline` (default): parent runs the scan
+  (≤1 search burst).
+- If `subagent`: spawn role `researcher` (`PASS=pattern-scan`) once per
+  [reviewers.md](reviewers.md) (read-only; not a fold axis).
+
+Stop when that many clear comparables are in, or earlier if a shared pattern is
+already obvious. Capture 3–5 bullets — or `no shared pattern found` plus what
+you tried.
+
+**Done when:** bullets or the explicit none note exist; compare count honored
+or early-stopped with reason.
 
 ### 3. Plan + mock
 
-Write a short plan (goal, UX flow, UI surfaces, data/API/auth touchpoints,
-edge cases, test notes).
+Write a short plan: goal, UX flow, UI surfaces, data/API/auth touchpoints,
+edge cases, test notes, critical-surface tags from step 1.
 
-Write a **self-contained HTML mock** of the new/changed UI for the UI
-reviewer — not production code. Save under
-`.scratch/smart-implement/<feature-slug>/mock.html`. Do not commit the mock
-unless the user asks.
+**Mock** — only when the change adds or reshapes a user-visible surface:
 
-**Done when:** plan is written and the mock file opens as a complete screen/flow.
+- Self-contained HTML under `.scratch/smart-implement/<feature-slug>/mock.html`
+- **Product-bound:** reuse CSS variables / tokens / classnames from 1–2 nearby
+  production screens (cite those files in a HTML comment at the top). No
+  freehand redesign soup.
+- Do not commit the mock unless asked.
 
-### 4. Pre-impl triple review
+Skip the mock for API/backend-only or non-UI work; note `no UI mock`.
 
-Spawn three parallel sub-agents per [reviewers.md](reviewers.md). Each must
-**Read** its reference first:
+**Size gate — tiny:** ≤1 production file, no new UI surface, no critical
+surfaces → mark `tiny`; step 4 will skip the pre-impl triple.
 
-| Axis | Reference |
-|------|-----------|
-| UI   | [references/ui.md](references/ui.md) |
-| UX   | [references/ux.md](references/ux.md) |
-| Tech | [references/tech.md](references/tech.md) |
+**Done when:** plan exists; mock path is cited and opens as a complete
+screen/flow, or `no UI mock` / `tiny` is noted.
 
-Fold every actionable finding into the plan before coding. Drop only what is
-clearly out of scope — note drops in one line each.
+### 4. Pre-impl review → fold
 
-**Done when:** revised plan exists and each finding is accepted or explicitly
-dropped.
+**Skip** when `tiny`. Otherwise spawn the **enabled** review axes in parallel
+once — roster, spawn contract, and prompt envelope in
+[reviewers.md](reviewers.md). Only `ui` / `ux` / `tech` (never ad-hoc roles).
+
+| Axis | Reference | Skip when |
+|------|-----------|-----------|
+| UI   | [references/ui.md](references/ui.md) | `no UI mock` or `agents.ui.enabled=false` |
+| UX   | [references/ux.md](references/ux.md) | `agents.ux.enabled=false` |
+| Tech | [references/tech.md](references/tech.md) | `agents.tech.enabled=false` |
+
+**Fold rules** (arbitration when axes conflict):
+
+1. Fold every `blocker` and `should` into the plan.
+2. Park every `nit` as a follow-up — do not block the plan on nits.
+3. Conflicts: **Tech trust-boundary > UX path length > UI chrome**.
+4. Drop only what is clearly out of scope — one line each: axis + reason.
+
+**Done when:** revised plan exists; each finding is folded, parked as nit
+follow-up, or explicitly dropped.
+
+### 4b. Human gate — plan (effective gates on)
+
+If effective gates are **off**, skip.
+
+If **on**, build the ≤1-minute critical brief per
+[references/gate.md](references/gate.md) (plan variant) and **stop**. Wait for
+the user: `go` | `change: …` | `stop`. On `change`, update the plan and
+re-issue a fresh brief only if critical surfaces or risks changed. Do not
+set up the workspace or implement until `go`.
+
+**Done when:** gates off, or user said `go` (or `stop` and the loop ends).
+
+### 4c. Workspace setup
+
+Apply effective `branch` / `worktree` from settings (and per-run overrides) per
+[references/settings.md](references/settings.md) **before** implement:
+
+- `branch: new` → create/switch `smart/<feature-slug>`
+- `branch: current` → stay put
+- `worktree: new` → `git worktree add` sibling checkout on that branch; continue
+  the loop with cwd in the worktree
+
+Print `Workspace: branch=… worktree=…`.
+
+**Done when:** the checkout that will receive commits matches the settings.
 
 ### 5. Implement
 
-Implement the revised plan in-repo. Match local patterns. Run the project's
-usual typecheck/tests for the touched area.
+Implement the revised plan in the active workspace. Match local patterns. Run
+the project's usual typecheck/tests for the touched area — name the commands
+and require exit 0.
 
-**Done when:** feature works against the plan's done-when; targeted checks pass.
+**Done when:** done-when from scope is met; named checks exited 0.
 
-### 6. Post-impl triple review
+### 6. Post-impl review
 
-Spawn the same three reviewers again on the **diff + running product**, same
-prompts and references as step 4.
+Spawn enabled reviewers on the **diff + running product** per
+[reviewers.md](reviewers.md) (same envelope + read-only contract).
 
-**UI is live:** prefer a real device walkthrough:
+- **UX + Tech:** when enabled in settings.
+- **UI:** when enabled **and** a user-visible surface changed.
+- Pass `git diff` (or equivalent) + screenshot paths / live notes.
+- Model from `settings.agents.model` (default inherit).
 
-1. `device_list` → `device_open` (iOS Simulator or Android Emulator).
-2. Boot/sync the app the repo normally uses (e.g. Capacitor/`npm run sync`,
-   or the local web server if that is the surface).
-3. Drive the happy path with the returned `agent-device` CLI; capture
-   `device_screenshot` at each key step.
-4. Pass screenshots + step notes into the UI reviewer.
+**UI pixels — web first:**
 
-Fallbacks, in order: browser preview of the running app → HTML mock only if
-the app cannot run. Say which fallback you used.
+1. Prefer browser preview of the running app (or host preview tools).
+2. Use device (`device_list` → `device_open` → `agent-device` +
+   `device_screenshot`) only when the repo is clearly native / Capacitor /
+   React Native / similar.
+3. Last resort: HTML mock. Say which path you used.
 
-**Done when:** three reports are in, UI report cites live screens (or named
-fallback).
+Tech: run `modern-web-guidance` only when the diff touches frontend UI/CSS/client
+JS, or a trust/security-relevant web surface — otherwise repo-first Tech only
+(see [references/tech.md](references/tech.md)).
+
+**Done when:** required axis reports are in; UI report (if any) cites live
+screens or a named fallback.
 
 ### 7. Clean loop
 
-Fix every actionable finding. Re-run the triple review. Stop when clean, or
-after **2** post-impl rounds — then list any remaining items as follow-ups
-instead of looping further.
+**Fix `blocker` findings only.** Park `should` / `nit` as follow-ups unless a
+`should` is also a critical-surface trust issue — then treat it as blocker.
 
-**Done when:** reviewers report clean, or two rounds done with leftovers listed.
+Re-review **only dirty axes** (axes that had blockers you just fixed). Max **2**
+post-impl rounds.
+
+**Clean** = no remaining blockers.
+
+If blockers remain after 2 rounds: list them, **do not commit**, stop, and tell
+the user. (If gates are on, the ship brief still runs so they can decide.)
+
+**Done when:** no blockers, or two rounds exhausted with leftovers listed.
+
+### 7b. Human gate — ship (effective gates on)
+
+If effective gates are **off**, skip.
+
+If **on**, build the ship variant brief per
+[references/gate.md](references/gate.md) and **stop**. Wait for `go` |
+`change: …` | `stop`. On `stop` or unresolved blockers after `change`, do not
+commit.
+
+**Done when:** gates off, or user said `go` with no remaining blockers.
 
 ### 8. Commit (+ push)
 
-Commit via the installed `commit` skill (Conventional Commits, no amend, no
-secrets). Include only the feature work — not `.scratch/` mocks unless asked.
+**Do not commit** while any blocker remains.
 
-If the push flag is set: `git push -u origin HEAD` (or plain `git push` when
+Commit via the installed `commit` skill (Conventional Commits, no amend, no
+secrets) **in the active workspace**. Include only the feature work — not
+`.scratch/` mocks unless asked.
+
+If the Push flag is set: `git push -u origin HEAD` (or plain `git push` when
 tracking exists). Never force-push.
 
-**Done when:** commit exists on the branch; push completed iff asked.
+**Done when:** commit exists on the branch (or blocked with blockers listed);
+push completed iff asked.
 
 ## Rules
 
 - Plain "implement" is a different skill — do not steal that path.
-- No plan-acceptance gate. Reviews refine; they do not pause for a human go.
+- Repo settings are asked **once** (then reused); flags override per run.
+- Effective gates default from settings; phrase flags win for that run.
+- Sub-agents: **only** the [reviewers.md](reviewers.md) roster; read-only;
+  no nested agents; prompt envelope required.
+- Spend envelope: at most one pre-triple; post-review once then dirty-axis
+  re-reviews only; nits never force another round.
 - Keep pattern scan cheap; depth belongs in implementation and reviews.
-- UI reviewer always needs pixels (mock pre-impl, live screens post-impl).
-- Tech must use installed `modern-web-guidance` per
-  [references/tech.md](references/tech.md) (search/retrieve via Node ≥22 npx).
-- Reuse existing design skills via the UI/UX references — do not duplicate their
+- UI reviewer needs pixels whenever the UI axis runs (mock pre-impl, live
+  post-impl).
+- Reuse optional design skills via UI/UX references — do not duplicate their
   rubrics into this skill.

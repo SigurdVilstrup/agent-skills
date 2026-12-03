@@ -24,5 +24,9 @@ active agent's skills directory.
 
 ## Runtime (not skills)
 
-- Git (commit / optional push)
-- Device / browser tools for live UI review when the host provides them; otherwise HTML mock fallback
+- Git (commit / optional push; optional `git worktree` when settings say so)
+- Repo settings file: `.agents/smart-implement.json` (created on first run)
+- Browser preview tools for live UI review (default); device tools when the
+  repo is native / Capacitor / RN; otherwise HTML mock fallback
+- Human chat replies for first-run settings and when gates are on
+  (`go` / `change` / `stop`)

@@ -15,16 +15,20 @@ guidance:
 - API / route / handler shapes and error contracts
 - Validation layers (client vs edge vs server)
 - Existing seams and modules — prefer them over new ones
+- Shared libs/services — blast radius if this change breaks callers
 
 Optional smell lens: if `code-review` resolves, use its smell baseline
 (judgment calls only; repo standards win).
 
-## Modern Web Guidance (frontend)
+## Modern Web Guidance (conditional)
+
+Run MWG only when the change touches **frontend UI/CSS/client JS** or a
+**trust/security-relevant web surface**. Otherwise skip MWG and stay repo-first.
 
 Prefer the **installed** `modern-web-guidance` skill (guides under `guides/`).
 Read its `SKILL.md` for the search → retrieve workflow; do not invent guide IDs.
 
-**CLI** still powers search/retrieve (Node **≥ 22**):
+**CLI** (Node **≥ 22**):
 
 ```bash
 export DISABLE_TELEMETRY=1
@@ -36,8 +40,6 @@ Query rules (from the skill): action-oriented English, one capability per
 search, no framework/product nouns. After `retrieve`, if output is large or you
 already know an id, you may also `Read` the matching file under the installed
 skill's `guides/` directory.
-
-Refresh occasionally: `npx -y modern-web-guidance@latest update` (Node ≥22).
 
 **Fallback** if CLI unavailable: browse/Read local guides by topic folder, or
 WebFetch from https://github.com/GoogleChrome/modern-web-guidance. Apply only
@@ -53,15 +55,17 @@ feature review.
 - Critical boundaries: trust edges, validation at the right layer, no
   secret/PII leakage to the client
 - Data model fit: types, migrations, invariants, idempotency
+- Shared-module blast radius
 - Backend/API consistency with existing routes/handlers
-- Frontend: state ownership, loading/error handling, a11y basics, performance
-  footguns (overfetch, layout thrash, oversized bundles for a small surface)
+- Frontend (when in scope): state ownership, loading/error handling, a11y
+  basics, performance footguns
 - Testability at the seams the plan/diff touches
 - Speculative generality or duplicated logic introduced by the change
 
-Report **boundary risks first**, style nits last.
+Report **boundary risks first**, style nits last. Promote trust/data-loss issues
+on critical surfaces to `blocker`.
 
 ## Report shape
 
 Severity `blocker` / `should` / `nit`, file refs + any MWG guide IDs, verdict
-`clean` | `needs-work`. Under 400 words.
+`clean` | `needs-work` (`clean` = no blockers). Under 400 words.

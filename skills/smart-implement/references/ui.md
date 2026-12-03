@@ -5,7 +5,7 @@ system — the product already has one.
 
 **External skills:** resolve `<name>` under project `.agents/skills/<name>/`,
 then `~/.agents/skills/<name>/`, then the active agent's skills directory.
-Skip a recommended/optional skill when it does not resolve.
+Skip an optional skill when it does not resolve.
 
 ## Must load (in order)
 
@@ -22,11 +22,12 @@ Skip a recommended/optional skill when it does not resolve.
 
 ## Pixels
 
-- **Pre-impl:** review the HTML mock at
+- **Pre-impl:** review the product-bound HTML mock at
   `.scratch/smart-implement/<slug>/mock.html` as if it shipped. Prefer rendering
   it (`html_preview` / `html_render`, or open in a browser) over reading source
-  alone.
-- **Post-impl:** review **live screenshots** from the device/browser walkthrough.
+  alone. Flag freehand mock drift from cited nearby screens as `should` or
+  `blocker` when tokens/components clearly diverge.
+- **Post-impl:** review **live screenshots** from the browser/device walkthrough.
   Call out mock↔ship drift explicitly.
 
 ## Check
@@ -41,4 +42,4 @@ Skip a recommended/optional skill when it does not resolve.
 ## Report shape
 
 Severity `blocker` / `should` / `nit`, screen or file refs, verdict
-`clean` | `needs-work`. Under 400 words.
+`clean` | `needs-work` (`clean` = no blockers). Under 400 words.

@@ -15,16 +15,22 @@ way there.
 
 ## Pattern scan (cheap)
 
-Budget ~2 minutes wall time. Not a competitive teardown.
+Budget: **≤1 web-search burst** (parent) **or** one `researcher` sub-agent
+(`PASS=pattern-scan`) when `settings.agents.researcher` is `subagent` — see
+[../reviewers.md](../reviewers.md).
+Compare **`compareProducts`** products/companies from
+[settings.md](settings.md) (default **3**). Stop when that many clear
+comparables are in, or earlier if a shared pattern is already obvious. Not a
+competitive teardown. Never spawn ad-hoc research agents beyond role
+`researcher`.
 
 Ask: for this *kind of flow*, what do mature products commonly do?
 
+- Name the compared products/companies (up to `compareProducts`)
 - Prefer the simple shared pattern over a novel one unless the product clearly
   needs otherwise
 - Capture 3–5 bullets: common steps, click-count norms, gotchas
-- Sources: one short web search burst and/or one short sub-agent — stop when
-  the shared pattern is clear
-- If nothing shared exists, say so and move on
+- If nothing shared exists, say so (and what you tried) and move on
 
 ## Check
 
@@ -44,4 +50,5 @@ flow (post-impl) against the stated outcome.
 ## Report shape
 
 Severity `blocker` / `should` / `nit`, step or screen refs, verdict
-`clean` | `needs-work`. Under 400 words. Lead with click-path or outcome risks.
+`clean` | `needs-work` (`clean` = no blockers). Under 400 words. Lead with
+click-path or outcome risks.
