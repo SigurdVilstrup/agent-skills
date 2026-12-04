@@ -8,7 +8,7 @@ active agent's skills directory.
 
 | Skill | Why | Install |
 |-------|-----|---------|
-| `modern-web-guidance` | Tech reviewer grounding (search/retrieve) | `npx skills add GoogleChrome/modern-web-guidance -g --skill modern-web-guidance` |
+| `modern-web-guidance` | Tech + Security reviewer grounding (search/retrieve) | `npx skills add GoogleChrome/modern-web-guidance -g --skill modern-web-guidance` |
 | `commit` | Step 8 commit conventions | `npx skills add mattpocock/skills -g --skill commit` |
 
 `modern-web-guidance` also needs **Node ≥ 22** for its CLI (`npx modern-web-guidance@latest …`).
@@ -21,6 +21,9 @@ active agent's skills directory.
 | `frontend-design` | Marketing / new-surface UI | `npx skills add anthropics/skills -g --skill frontend-design` |
 | `hallmark` | Marketing / landing UI | `npx skills add nutlope/hallmark -g --skill hallmark` |
 | `avoid-ai-design` | Extra anti-slop catalog | Install if you maintain one; skipped when absent |
+| `code-security` | Multi-language & IaC secure-coding rules for Security | `npx skills add semgrep/skills -g --skill code-security` |
+| `security-review` | Confidence-based data-flow vulnerability review for Security | `npx skills add getsentry/skills -g --skill security-review` |
+| `differential-review` | Risk-first git-diff security regression review for Security | `npx skills add trailofbits/skills -g --skill differential-review` |
 
 ## Runtime (not skills)
 

@@ -7,7 +7,7 @@ Commit it when the team shares defaults; otherwise local-only is fine.
 
 ```json
 {
-  "version": 2,
+  "version": 3,
   "branch": "new",
   "worktree": "off",
   "gates": "off",
@@ -17,7 +17,8 @@ Commit it when the team shares defaults; otherwise local-only is fine.
     "researcher": "inline",
     "ui": { "enabled": true },
     "ux": { "enabled": true },
-    "tech": { "enabled": true }
+    "tech": { "enabled": true },
+    "security": { "mode": "auto" }
   }
 }
 ```
@@ -45,12 +46,16 @@ choose **which** roles run and how pattern scan is executed.
 | `agents.ui.enabled` | bool | `true` | Allow UI reviewer spawns when the step needs UI. |
 | `agents.ux.enabled` | bool | `true` | Allow UX reviewer spawns. |
 | `agents.tech.enabled` | bool | `true` | Allow Tech reviewer spawns. |
+| `agents.security.mode` | `auto` \| `always` \| `off` | `auto` | `auto` = spawn when `criticalSurfaces != none` or plan/diff touches routes, handlers, auth, DB/queries, external HTTP, file/HTML sinks, manifests/lockfiles, or CI/infra (skip pure styling/copy/docs). `always` = spawn on every non-tiny pre-impl and every post-impl pass. `off` = skip (`tech` falls back to flagging glaring trust blockers). |
 
-If an axis is disabled, skip it and note `agents.<id>=off` in the settings
-line. Do not substitute a different role.
+If an axis is disabled, skip it and note `agents.<id>=off` (or `security=off`)
+in the settings line. Do not substitute a different role.
 
-**Migration:** if a v1 file has no `agents` key, write the defaults above on
-next load (preserve existing workspace keys) and bump `version` to `2`.
+**Migration:**
+- v1 (no `agents` key): add the defaults above (preserve existing workspace
+  keys) and bump `version` to `3`.
+- v2 (no `agents.security` key): add `"security": { "mode": "auto" }` (preserve
+  existing keys) and bump `version` to `3`.
 
 ## First-run interview (step 0b)
 
@@ -67,12 +72,13 @@ Workspace
 3. Human gates by default? [off] / on
 4. Pattern compare — products/companies? [3]
 
-Agents (see reviewers.md roster: ui, ux, tech, researcher)
-5. Reviewers enabled? [all] / or list e.g. ux,tech
-6. Researcher (pattern scan + optional scope) via? [inline] / subagent
-7. Sub-agent model? [inherit] / <model id>
+Agents (see reviewers.md roster: ui, ux, tech, security, researcher)
+5. Core reviewers enabled? [all] / or list e.g. ux,tech
+6. Security reviewer? [auto] / always / off
+7. Researcher (pattern scan + optional scope) via? [inline] / subagent
+8. Sub-agent model? [inherit] / <model id>
 
-Reply like: new, off, on, 3, all, inline, inherit
+Reply like: new, off, on, 3, all, auto, inline, inherit
 Or: defaults
 ```
 
@@ -89,6 +95,7 @@ Re-run the interview when the user says `smart implement settings` /
 | Compare count | `settings.compareProducts` (default 3). |
 | Branch / worktree | Settings, unless overridden: `on current branch`, `with worktree`, `no worktree`. |
 | Reviewer axes | Settings `agents.*.enabled`; no per-run flag unless the user names an axis to skip. |
+| Security mode | Per-run `with security` → `always`, `no security` → `off`. Else use `settings.agents.security.mode` (default `auto`). |
 | Researcher mode | `settings.agents.researcher`. |
 | Model | `settings.agents.model`. |
 
@@ -134,4 +141,4 @@ failing.
 ### After setup
 
 Print one line:
-`Workspace: branch=<name> worktree=<path|none> gates=<on|off> compare=<n> agents=<ui,ux,tech> researcher=<inline|subagent> model=<…>`
+`Workspace: branch=<name> worktree=<path|none> gates=<on|off> compare=<n> agents=<ui,ux,tech> security=<auto|always|off> researcher=<inline|subagent> model=<…>`

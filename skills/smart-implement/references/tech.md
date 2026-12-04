@@ -10,7 +10,8 @@ then `~/.agents/skills/<name>/`, then the active agent's skills directory.
 Read how *this* codebase does the touched concerns before applying external
 guidance:
 
-- Authn / authz / identity (who can do what; where trust is enforced)
+- Existing boundary seams & auth/validation entrypoints (defer adversarial
+  security audits to the `security` reviewer unless `agents.security.mode=off`)
 - Data models, migrations, invariants, persistence
 - API / route / handler shapes and error contracts
 - Validation layers (client vs edge vs server)
@@ -22,8 +23,9 @@ Optional smell lens: if `code-review` resolves, use its smell baseline
 
 ## Modern Web Guidance (conditional)
 
-Run MWG only when the change touches **frontend UI/CSS/client JS** or a
-**trust/security-relevant web surface**. Otherwise skip MWG and stay repo-first.
+Run MWG only when the change touches **frontend UI/CSS/client JS** (or a
+**trust/security-relevant web surface** when `agents.security.mode` is `off`).
+Otherwise skip MWG and stay repo-first.
 
 Prefer the **installed** `modern-web-guidance` skill (guides under `guides/`).
 Read its `SKILL.md` for the search → retrieve workflow; do not invent guide IDs.
@@ -52,8 +54,9 @@ feature review.
 
 ## Check
 
-- Critical boundaries: trust edges, validation at the right layer, no
-  secret/PII leakage to the client
+- Boundary seams: validation at the right layer, clean error contracts (defer
+  adversarial exploit/authz/secret audits to `security`; if `security` is `off`,
+  still flag glaring trust or secret/PII leakage blockers)
 - Data model fit: types, migrations, invariants, idempotency
 - Shared-module blast radius
 - Backend/API consistency with existing routes/handlers
@@ -62,8 +65,9 @@ feature review.
 - Testability at the seams the plan/diff touches
 - Speculative generality or duplicated logic introduced by the change
 
-Report **boundary risks first**, style nits last. Promote trust/data-loss issues
-on critical surfaces to `blocker`.
+Report **data-loss and blast-radius risks first**, style nits last. Promote
+data-loss or broken-contract issues on critical surfaces (and glaring trust
+issues when `security` is `off`) to `blocker`.
 
 ## Report shape
 

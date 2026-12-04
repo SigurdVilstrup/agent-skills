@@ -2,18 +2,18 @@
 name: smart-implement
 description: >-
   Runs a smart-implement loop with a spend envelope: pattern scan, plan +
-  product-bound mock, one pre-impl UI/UX/tech review, implement, post-impl
-  review, severity-gated clean loop (max 2 rounds), then commit — push only
-  when asked.   First run saves repo settings (branch, worktree, gates, compare count,
-  which review sub-agents run). Sub-agents are a fixed read-only roster.
-  Optional human gates pause on a ≤1-minute critical brief.
+  product-bound mock, one pre-impl UI/UX/tech/security review, implement,
+  post-impl review, severity-gated clean loop (max 2 rounds), then commit —
+  push only when asked. First run saves repo settings (branch, worktree, gates,
+  compare count, which review sub-agents run). Sub-agents are a fixed read-only
+  roster. Optional human gates pause on a ≤1-minute critical brief.
   Use when the user says "smart implement" or "smart-implement" (with optional
-  "and push" / "with gates" / "settings"). Do not use for plain "implement"
-  or one-line tweaks.
+  "and push" / "with gates" / "with security" / "settings"). Do not use for
+  plain "implement" or one-line tweaks.
 license: MIT
 metadata:
   author: SigurdVilstrup
-  version: "1.3.0"
+  version: "1.4.0"
 ---
 
 # Smart implement
@@ -31,6 +31,7 @@ envelope**. Default: no human pause — once invoked, run the whole loop.
 | Settings | `settings`, `reset … settings` | Re-run the settings interview only |
 | Branch | `on current branch` | Force `branch: current` this run |
 | Worktree | `with worktree` / `no worktree` | Force worktree on/off this run |
+| Security | `with security` / `no security` | Force security reviewer `always`/`off` this run |
 
 **Skill root:** directory containing this `SKILL.md`. Load reviewer briefs and
 references; do not improvise thinner reviews.
@@ -73,7 +74,7 @@ matrix**: `present` / `absent` for each required + optional skill.
 |------|-------|------------|
 | Required | `modern-web-guidance` | Stop; print install from [dependencies.md](dependencies.md) |
 | Required | `commit` | Stop; print install from [dependencies.md](dependencies.md) |
-| Optional | `code-review`, `frontend-design`, `hallmark`, `avoid-ai-design` | Skip their hooks; note `absent` in the matrix |
+| Optional | `code-review`, `frontend-design`, `hallmark`, `avoid-ai-design`, `code-security`, `security-review`, `differential-review` | Skip their hooks; note `absent` in the matrix |
 
 **Done when:** required skills resolve to real folders (or install commands
 printed and work stopped), and the companion matrix is printed.
@@ -87,7 +88,7 @@ Follow [references/settings.md](references/settings.md).
 - If `.agents/smart-implement.json` is **missing**: run the first-run interview
   (**stop and wait**), write the file, then continue.
 - If the file **exists**: load it, apply per-run flag overrides, print one line
-  `Settings: branch=… worktree=… gates=… compare=…` (effective values).
+  `Settings: branch=… worktree=… gates=… compare=… security=…` (effective values).
 
 **Effective gates** = per-run flag if present, else `settings.gates`.
 
@@ -145,7 +146,7 @@ edge cases, test notes, critical-surface tags from step 1.
 Skip the mock for API/backend-only or non-UI work; note `no UI mock`.
 
 **Size gate — tiny:** ≤1 production file, no new UI surface, no critical
-surfaces → mark `tiny`; step 4 will skip the pre-impl triple.
+surfaces → mark `tiny`; step 4 will skip the pre-impl review batch.
 
 **Done when:** plan exists; mock path is cited and opens as a complete
 screen/flow, or `no UI mock` / `tiny` is noted.
@@ -154,19 +155,21 @@ screen/flow, or `no UI mock` / `tiny` is noted.
 
 **Skip** when `tiny`. Otherwise spawn the **enabled** review axes in parallel
 once — roster, spawn contract, and prompt envelope in
-[reviewers.md](reviewers.md). Only `ui` / `ux` / `tech` (never ad-hoc roles).
+[reviewers.md](reviewers.md). Only `ui` / `ux` / `tech` / `security` (never
+ad-hoc roles).
 
 | Axis | Reference | Skip when |
 |------|-----------|-----------|
 | UI   | [references/ui.md](references/ui.md) | `no UI mock` or `agents.ui.enabled=false` |
 | UX   | [references/ux.md](references/ux.md) | `agents.ux.enabled=false` |
 | Tech | [references/tech.md](references/tech.md) | `agents.tech.enabled=false` |
+| Security | [references/security.md](references/security.md) | `security=off`, or `security=auto` with `criticalSurfaces=none` and a pure styling/copy/docs plan |
 
 **Fold rules** (arbitration when axes conflict):
 
 1. Fold every `blocker` and `should` into the plan.
 2. Park every `nit` as a follow-up — do not block the plan on nits.
-3. Conflicts: **Tech trust-boundary > UX path length > UI chrome**.
+3. Conflicts: **Security > Tech data/architecture > UX path length > UI chrome**.
 4. Drop only what is clearly out of scope — one line each: axis + reason.
 
 **Done when:** revised plan exists; each finding is folded, parked as nit
@@ -213,6 +216,10 @@ Spawn enabled reviewers on the **diff + running product** per
 
 - **UX + Tech:** when enabled in settings.
 - **UI:** when enabled **and** a user-visible surface changed.
+- **Security:** when effective `security=always`, or `security=auto` and
+  (`criticalSurfaces != none` or the diff touches routes, handlers, auth,
+  DB/queries, external HTTP, file/HTML sinks, manifests/lockfiles, or CI/infra
+  — skip pure styling/copy/docs diffs).
 - Pass `git diff` (or equivalent) + screenshot paths / live notes.
 - Model from `settings.agents.model` (default inherit).
 
@@ -224,9 +231,11 @@ Spawn enabled reviewers on the **diff + running product** per
    React Native / similar.
 3. Last resort: HTML mock. Say which path you used.
 
-Tech: run `modern-web-guidance` only when the diff touches frontend UI/CSS/client
-JS, or a trust/security-relevant web surface — otherwise repo-first Tech only
-(see [references/tech.md](references/tech.md)).
+MWG: Tech runs `modern-web-guidance` on frontend UI/CSS/client JS (and web
+trust surfaces only when `security=off`); Security runs it on
+trust/security-relevant web surfaces — otherwise stay repo-first (see
+[references/tech.md](references/tech.md) and
+[references/security.md](references/security.md)).
 
 **Done when:** required axis reports are in; UI report (if any) cites live
 screens or a named fallback.
@@ -236,8 +245,9 @@ screens or a named fallback.
 **Fix `blocker` findings only.** Park `should` / `nit` as follow-ups unless a
 `should` is also a critical-surface trust issue — then treat it as blocker.
 
-Re-review **only dirty axes** (axes that had blockers you just fixed). Max **2**
-post-impl rounds.
+Re-review **only dirty axes** (axes that had blockers you just fixed — plus
+`security`, when not `off`, if another axis’s fix touched a critical surface).
+Max **2** post-impl rounds.
 
 **Clean** = no remaining blockers.
 
@@ -278,10 +288,10 @@ push completed iff asked.
 - Effective gates default from settings; phrase flags win for that run.
 - Sub-agents: **only** the [reviewers.md](reviewers.md) roster; read-only;
   no nested agents; prompt envelope required.
-- Spend envelope: at most one pre-triple; post-review once then dirty-axis
-  re-reviews only; nits never force another round.
+- Spend envelope: at most one pre-impl review batch; post-review once then
+  dirty-axis re-reviews only; nits never force another round.
 - Keep pattern scan cheap; depth belongs in implementation and reviews.
 - UI reviewer needs pixels whenever the UI axis runs (mock pre-impl, live
   post-impl).
-- Reuse optional design skills via UI/UX references — do not duplicate their
-  rubrics into this skill.
+- Reuse optional design/security skills via reviewer references — do not
+  duplicate their rubrics into this skill.
