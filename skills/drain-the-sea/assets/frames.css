@@ -1,0 +1,92 @@
+/* drain-the-sea device frames. Pure CSS, no images.
+   Markup:
+     <figure class="frame frame--iphone" style="--s:.55">
+       <div class="frame__screen"><iframe src="mocks/home.html" title="Home"></iframe></div>
+       <figcaption>Home, empty state</figcaption>
+     </figure>
+   Variants: frame--iphone | frame--ipad | frame--mac | frame--browser
+   --s scales the whole frame (default .5). Inline this file into pitch.html. */
+
+.frame {
+  --s: .5;
+  --bezel: #16181d;
+  --bar: #e9e9ec;
+  --bar-ink: #5b5e66;
+  --bar-line: #d2d3d8;
+  --w: 390; --h: 844;               /* screen size in CSS px, per variant */
+  zoom: var(--s);
+  margin: 0;
+  display: inline-block;
+  vertical-align: top;
+  font: 13px/1.3 system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  .frame { --bar: #2a2b30; --bar-ink: #a4a7b0; --bar-line: #3a3b41; }
+}
+:root[data-theme="light"] .frame { --bar: #e9e9ec; --bar-ink: #5b5e66; --bar-line: #d2d3d8; }
+:root[data-theme="dark"] .frame { --bar: #2a2b30; --bar-ink: #a4a7b0; --bar-line: #3a3b41; }
+
+.frame__screen {
+  position: relative;
+  width: calc(var(--w) * 1px);
+  height: calc(var(--h) * 1px);
+  overflow: hidden;
+  background: #fff;
+}
+.frame__screen iframe { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
+.frame figcaption {
+  zoom: calc(1 / var(--s));          /* keep captions readable when scaled */
+  margin-top: 8px; text-align: center; color: var(--bar-ink);
+}
+.frame__states { zoom: calc(1 / var(--s)); display: flex; gap: 4px; justify-content: center; margin-top: 6px; }
+.frame__states button {
+  font: inherit; padding: 2px 8px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--bar-line); background: transparent; color: var(--bar-ink);
+}
+.frame__states button[aria-pressed="true"] { background: var(--bar-ink); color: var(--bar); }
+
+/* iPhone: bezel, rounded screen, dynamic island, home indicator */
+.frame--iphone { --w: 390; --h: 844; }
+.frame--iphone .frame__screen {
+  border: 12px solid var(--bezel); border-radius: 56px;
+  box-shadow: 0 0 0 2px #3b3e46, 0 24px 48px rgb(0 0 0 / .25);
+  box-sizing: content-box;
+}
+.frame--iphone .frame__screen::before {   /* dynamic island */
+  content: ""; position: absolute; z-index: 2; top: 11px; left: 50%;
+  width: 120px; height: 34px; margin-left: -60px; border-radius: 20px; background: #000;
+}
+.frame--iphone .frame__screen::after {    /* home indicator */
+  content: ""; position: absolute; z-index: 2; bottom: 8px; left: 50%;
+  width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: rgb(0 0 0 / .55);
+}
+
+/* iPad (portrait) */
+.frame--ipad { --w: 820; --h: 1180; }
+.frame--ipad .frame__screen {
+  border: 18px solid var(--bezel); border-radius: 36px; box-sizing: content-box;
+  box-shadow: 0 0 0 2px #3b3e46, 0 24px 48px rgb(0 0 0 / .25);
+}
+
+/* Mac window: title bar + traffic lights. Title in data-title. */
+.frame--mac, .frame--browser { --w: 1280; --h: 800; }
+.frame--mac .frame__screen, .frame--browser .frame__screen {
+  border-radius: 12px; box-sizing: content-box;
+  border: 1px solid var(--bar-line);
+  box-shadow: 0 24px 56px rgb(0 0 0 / .28);
+}
+.frame--mac .frame__screen::before, .frame--browser .frame__screen::before {
+  content: attr(data-title); display: block; position: relative; z-index: 2;
+  height: 38px; line-height: 38px; text-align: center; padding: 0 80px; font-size: 20px;
+  background: var(--bar); color: var(--bar-ink); border-bottom: 1px solid var(--bar-line);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.frame--mac .frame__screen::after, .frame--browser .frame__screen::after {  /* traffic lights */
+  content: ""; position: absolute; z-index: 3; top: 13px; left: 14px;
+  width: 12px; height: 12px; border-radius: 50%; background: #ff5f57;
+  box-shadow: 20px 0 0 #febc2e, 40px 0 0 #28c840;
+}
+.frame--mac iframe, .frame--browser iframe { height: calc(100% - 38px); }
+
+/* Browser: same window, address shown left of centre like a URL bar */
+.frame--browser .frame__screen::before { text-align: left; text-indent: 100px; }

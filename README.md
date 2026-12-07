@@ -2,12 +2,24 @@
 
 Public agent skills from [SigurdVilstrup](https://github.com/SigurdVilstrup).
 
-v1.4 ships one skill: **`smart-implement`** — end-to-end feature work with a
+v1.5 ships two skills.
+
+**`smart-implement`** — end-to-end feature work with a
 spend envelope (pattern scan, plan + mock, UI/UX/tech/security reviews,
 severity-gated clean loop, commit). First run saves **repo settings** (branch,
 worktree, gates, compare count, which sub-agents run). Reviewers are a fixed
 roster with a read-only spawn contract. Optional **human gates** pause on a
 ≤1-minute critical brief.
+
+**`drain-the-sea`** — the opposite of MVP slicing. Since building is cheap,
+research and scope the *whole* feature first (repo read, landscape research,
+whole-picture sweep, interview), then produce a heavily diagrammed, text-light
+**pitch** (one-page show or slide deck) with clickable front-end mocks in shared iPhone / iPad / Mac / browser frames that
+expose what you hadn't thought of. A sceptical, field-specialised PM and an
+adamant UI designer review the pitch and mocks, and the pitch is updated to
+match before you see it. You say go / trim / no; on go it builds all
+of it in vertical slices. `drain the sea <feature>` (flags: `deck`,
+`pitch only`, `no review`, `no gate`, `and push`). No companion dependencies.
 
 Companion skills are **not** vendored here. Install them separately
 ([skills/smart-implement/dependencies.md](skills/smart-implement/dependencies.md)).
@@ -16,6 +28,7 @@ Companion skills are **not** vendored here. Install them separately
 
 ```bash
 npx skills add SigurdVilstrup/agent-skills -g --skill smart-implement
+npx skills add SigurdVilstrup/agent-skills -g --skill drain-the-sea
 ```
 
 Then install the required companions:
@@ -70,6 +83,16 @@ Gates pause before implement and before commit with a scannable critical brief
 
 ```text
 skills/
+  drain-the-sea/
+    SKILL.md
+    reviewers.md
+    references/
+      pitch.md
+      pm.md
+      designer.md
+    assets/
+      frames.css   # iPhone / iPad / Mac / browser frames
+      frames.js    # mock state switcher
   smart-implement/
     SKILL.md
     dependencies.md
